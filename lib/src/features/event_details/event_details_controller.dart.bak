@@ -1,0 +1,136 @@
+// Event Details Controller with Organization Context
+
+import 'package:eventum_app/src/core/api_services.dart';
+import 'package:eventum_app/src/core/helper/org_context_helper.dart';
+import 'package:eventum_app/src/core/locator.dart';
+import 'package:eventum_app/src/core/response_model/event_details_response_model.dart';
+import 'package:eventum_app/src/core/response_model/organization_model.dart';
+import 'package:get/get.dart';
+
+class EventDetailsController extends GetxController {
+  final ApiServices _apiServices = locator<ApiServices>();
+  final OrgContextHelper _orgHelper = locator<OrgContextHelper>();
+
+  // Observable properties
+  final Rx<EventDetailsResponseModel?> eventDetails = Rx<EventDetailsResponseModel?>(null);
+  final Rx<Organization?> organization = Rx<Organization?>(null);
+  final RxBool isLoading = false.obs;
+  final RxBool isError = false.obs;
+  final RxString errorMessage = ''.obs;
+
+  String? eventId;
+
+  @override
+  void onInit() {
+    super.onInit();
+    // Get organization from context
+    organization.value = _orgHelper.getCurrentOrganization();
+    
+    // Load event details
+    if (eventId != null) {
+      loadEventDetails(eventId!);
+    }
+  }
+
+  /// Load event details from API
+  Future<void> loadEventDetails(String eventIdParam) async {
+    try {
+      isLoading.value = true;
+      isError.value = false;
+      errorMessage.value = '';
+      eventId = eventIdParam;
+
+      final response = await _apiServices.getEventDetails(eventIdParam);
+      
+      if (response != null) {
+        eventDetails.value = response;
+        
+        // If event has org_id, load that organization if not already loaded
+        if (response.eventInfo.orgId != null &&
+            organization.value?.id != response.eventInfo.orgId) {
+          await _loadOrganizationForEvent(response.eventInfo.orgId!);
+        }
+      } else {
+        throw Exception('Failed to load event details');
+      }
+    } catch (e) {
+      isError.value = true;
+      errorMessage.value = e.toString();
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Load organization for a specific event
+  Future<void> _loadOrganizationForEvent(int orgId) async {
+    try {
+      // Try to get org by ID - you may need to implement this API method
+      // For now, we'll use the current org if it matches
+      if (_orgHelper.getCurrentOrganization()?.id == orgId) {
+        organization.value = _orgHelper.getCurrentOrganization();
+      }
+    } catch (e) {
+      // Silently fail - we can still show event without org details
+    }
+  }
+
+  /// Get organization name
+  String getOrganizationName() {
+    return organization.value?.name ?? eventDetails.value?.eventInfo.organizedBy ?? 'Event Organizer';
+  }
+
+  /// Get organization email
+  String getOrganizationEmail() {
+    return organization.value?.contactEmail ?? eventDetails.value?.eventInfo.contactEmail ?? '';
+  }
+
+  /// Get organization website
+  String getOrganizationWebsite() {
+    return organization.value?.website ?? eventDetails.value?.eventInfo.eventWebsite ?? '';
+  }
+
+  /// Get event currency
+  String getEventCurrency() {
+    // Priority: event currency > org currency > default
+    return eventDetails.value?.eventInfo.currency ??
+        organization.value?.currency ??
+        'INR';
+  }
+
+  /// Get event timezone
+  String getEventTimezone() {
+    return eventDetails.value?.eventInfo.timezone ??
+        organization.value?.timezone ??
+        'Asia/Kolkata';
+  }
+
+  /// Get organization primary color
+  String getOrgPrimaryColor() {
+    return organization.value?.primaryColor ?? '#1976D2';
+  }
+
+  /// Get organization secondary color
+  String getOrgSecondaryColor() {
+    return organization.value?.secondaryColor ?? '#FF5722';
+  }
+
+  /// Format event date
+  String formatEventDate(DateTime date) {
+    // Format according to event timezone
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  /// Navigate to ticket selection
+  void navigateToTickets() {
+    if (eventId != null) {
+      Get.toNamed('/tickets/$eventId');
+    }
+  }
+
+  /// Refresh event details
+  Future<void> refresh() async {
+    if (eventId != null) {
+      await loadEventDetails(eventId!);
+    }
+  }
+}

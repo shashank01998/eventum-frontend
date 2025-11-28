@@ -1,0 +1,40 @@
+import 'dart:ui';
+
+class AppColors {
+  static const Color primaryColor = Color(0xFF7F17CF);
+  static const Color secondaryColor = Color(0xFF1964FF);
+  static const Color errorColor = Color(0xFFD32F2F);
+  static const Color deepOrangeColor = Color(0xFFDD2C00);
+  static const Color errorBgColor = Color(0xFFFDEDED);
+  static const Color errorTxtColor = Color(0xFF5F2120);
+  static const Color warningColor = Color(0xFFED6C02);
+  static const Color infoColor = Color(0xFF0288D1);
+  static const Color successColor = Color(0xFF19713E);
+  static const Color success2Color = Color(0xFF229753);
+  static const Color bgColor = Color(0xFFFFFFFF);
+  static const Color bgGreyColor = Color(0xFFF5F5F5);
+  static const Color txtPrimaryColor = Color(0xFF212121);
+  static const Color txtSecondaryColor = Color(0xFF666666);
+  static const Color txtDisabledColor = Color(0xFF9E9E9E);
+  static const Color borderColor = Color(0xFFCBCBCB);
+  static const Color greyIconColor = Color(0xFF303030);
+  static const Color greyColor = Color(0xFFD9D9D9);
+  static const Color grey50Color = Color(0xFFFAFAFA);
+  static const Color activeColor = Color(0xFF6C6C6C);
+  static const Color infoBgColor = Color(0xFFE5F6FD);
+  static const Color infoIconColor = Color(0xFF0288D1);
+  static const Color infoBGLightColor = Color(0xFFE5F6FD);
+  static const Color infoTxtColor = Color(0xFF014361);
+  static const Color dayBgGreyColor = Color(0xFFF5F5F5);
+  static const Color dashLineColor = Color(0xFFB57BE5);
+  static const Color tableHeadingColor = Color(0xFFF5ECFB);
+  static const Color dividerColor = Color(0xFFE0E0E0);
+  static const Color fuschia100 = Color(0xFFEF5DA8);
+  static const Color warningBg = Color(0xFFFFF4E5);
+  static const Color warningTxt = Color(0xFF663C00);
+  static const Color greyIcon = Color(0xFF757575);
+  static const Color lightPrimary = Color(0xFFFAF6FD);
+  static const Color currentStageColor = Color(0xFFE5F4F5);
+  static const Color speakerBG = Color(0xFFFAFBFB);
+  static const Color speakerTxtBlack = Color(0xFF3E4040);
+}

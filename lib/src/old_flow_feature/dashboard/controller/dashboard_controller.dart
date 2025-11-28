@@ -1,0 +1,54 @@
+import 'package:eventum_app/src/core/api_services.dart';
+import 'package:eventum_app/src/core/helper/shared_pref_helper.dart';
+import 'package:eventum_app/src/core/helper/snackbar_helper.dart';
+import 'package:eventum_app/src/core/response_model/dashboard_response_model.dart';
+import 'package:eventum_app/src/core/response_model/generated_ticket_response_model.dart';
+import 'package:eventum_app/src/routing/routes.dart';
+import 'package:get/get.dart';
+
+class DashboardController extends GetxController {
+  RxBool isLoading = false.obs;
+  final apiServices = Get.put(ApiServices());
+  Rx<DashboardResponseModel>? dashboardResponseModel =
+      DashboardResponseModel().obs;
+  Rx<GeneratedTicketResponseModel> generatedTicketResponseModel =
+      GeneratedTicketResponseModel().obs;
+  RxBool showTicket = false.obs;
+  RxBool isLogin = false.obs;
+  RxInt selectedPage = 1.obs;
+
+  void getEvent() async {
+    showTicket(false);
+    try {
+      isLoading(true);
+      String? token = await SharedPrefHelper().getData(SharedPrefHelper.token);
+      // token = 'eyJhbGciOiJIUzI1NiIsImlhdCI6MTcxNjUzMjc3MiwiZXhwIjoxNzE2NTM0NTcyfQ.eyJ1c2VyX2lkIjoxMDMzfQ.eZTwWd4aVgK-LJzyqxSdTvmZ9z3iAOs_dR4eZBZNAFg';
+      if (token == null || token.isEmpty) {
+        isLogin(false);
+        router.goNamed(AppRoute.auth.name);
+        SnackBarHelper().showSnackBar('Please login.');
+      }
+      isLogin(true);
+      DashboardResponseModel dashboardResponseModel =
+          await apiServices.getUserEvent(token!);
+      this.dashboardResponseModel?.value = dashboardResponseModel;
+    } catch (e) {
+      SnackBarHelper().showSnackBar('Something went wrong. Please try again.');
+    } finally {
+      isLoading(false);
+    }
+  }
+
+  void getTicket(String bookingCode) async {
+    isLoading(true);
+    showTicket(true);
+    try {
+      generatedTicketResponseModel.value =
+          await apiServices.getGeneratedTicket(bookingCode);
+    } catch (e) {
+      SnackBarHelper().showSnackBar('Something went wrong. Please try again.');
+    } finally {
+      isLoading(false);
+    }
+  }
+}

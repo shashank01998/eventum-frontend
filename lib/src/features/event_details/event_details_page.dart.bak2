@@ -1,0 +1,220 @@
+import 'package:components/common_widget/app_asset_image.dart';
+import 'package:components/common_widget/app_button.dart';
+import 'package:components/common_widget/app_info_container.dart';
+import 'package:components/common_widget/app_text.dart';
+import 'package:components/common_widget/component/about_event_organisor_widget.dart';
+import 'package:components/common_widget/component/event_detials_card.dart';
+import 'package:components/common_widget/logo_app_bar.dart';
+import 'package:eventum_app/src/constant/app_sizes.dart';
+// import 'package:eventum_app/src/features/event_details/event_details_controller.dart';
+import 'package:eventum_app/src/old_flow_feature/event_details/controller/event_details_controller.dart';
+import 'package:eventum_app/src/features/ticket_list/ticket_list_page.dart';
+import 'package:eventum_app/src/utils/responsive.dart';
+import 'package:eventum_app/theme/app_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+class EventDetailsPage extends StatelessWidget {
+  final String? eventId;
+  
+  const EventDetailsPage({super.key, this.eventId});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.put(EventDetailsController());
+    
+    bool isDesktop = Responsive.isDesktop(context);
+    
+    // Using GetBuilder instead of Obx since old controller doesn't use Rx
+    return GetBuilder<EventDetailsController>(
+      builder: (controller) {
+        if (controller.isLoading) {
+          return Scaffold(
+            backgroundColor: AppColors.bgGreyColor,
+            appBar: AppBar(
+              title: const LogoAppBar(),
+            ),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (controller.isError.isNotEmpty) {
+          return Scaffold(
+            backgroundColor: AppColors.bgGreyColor,
+            appBar: AppBar(
+              title: const LogoAppBar(),
+            ),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  gapH16,
+                  Text(controller.isError),
+                  gapH16,
+                  ElevatedButton(
+                    onPressed: () {
+                      controller.getEventDetails();
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final eventInfo = controller.eventDetailsResponseModel?.eventInfo;
+        
+      return Scaffold(
+        backgroundColor: AppColors.bgGreyColor,
+        appBar: AppBar(
+          title: const LogoAppBar(),
+        ),
+        body: SingleChildScrollView(
+          child: isDesktop
+              ? Padding(
+                  padding: const EdgeInsets.all(Sizes.p16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 1200,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Container(
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: ShapeDecoration(
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(Sizes.p8))),
+                                  child: image(),
+                                ),
+                                gapH16,
+                                about(controller),
+                                gapH16,
+                                venue(controller),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: 400,
+                            child: Padding(
+                              padding: const EdgeInsets.all(Sizes.p16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  eventInfoWidget(context, controller),
+                                  gapH16,
+                                  AppButton(
+                                    'Register',
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (context) => const TicketListPage(),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  gapH16,
+                                  eventOrganisor(context, controller),
+                                  gapH16,
+                                ],
+                              ),
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    image(),
+                    gapH16,
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          eventInfoWidget(context, controller),
+                          gapH16,
+                          eventOrganisor(context, controller),
+                          gapH16,
+                          about(controller),
+                          gapH16,
+                          venue(controller),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      );
+      },
+    );
+  }
+
+  Widget image() {
+    return const AppAssetImage(
+      name: 'assets/dummy/event_img.png',
+      boxFit: BoxFit.fitWidth,
+      width: double.maxFinite,
+    );
+  }
+
+  Widget eventInfoWidget(BuildContext context, EventDetailsController controller) {
+    final eventInfo = controller.eventDetailsResponseModel?.eventInfo;
+    
+    return EventDetailsCard(
+      items: eventInfo != null ? [
+        {'label': 'Event', 'value': eventInfo.eventName},
+        {'label': 'Date', 'value': controller.formatEventDate(eventInfo.startDatetime)},
+        {'label': 'Location', 'value': eventInfo.eventLocation ?? eventInfo.location},
+        {'label': 'Organized By', 'value': controller.getOrganizationName()},
+      ] : [],
+      title: eventInfo?.eventName ?? '',
+      onRegisterPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const TicketListPage()),
+      ),
+    );
+  }
+
+  Widget eventOrganisor(BuildContext context, EventDetailsController controller) {
+    final eventInfo = controller.eventDetailsResponseModel?.eventInfo;
+    return AboutEventOrganisorWidget(
+      title: eventInfo?.eventOrganizor ?? 'Event Organizer',
+      items: [
+        // Using static data since organization integration is not in old controller
+        if (eventInfo?.eventOrganizor != null && eventInfo!.eventOrganizor!.isNotEmpty)
+          EventDetailItem(label: 'Organizer', value: eventInfo.eventOrganizor!),
+        if (eventInfo?.eventWebsite != null && eventInfo!.eventWebsite!.isNotEmpty)
+          EventDetailItem(label: 'Website', value: eventInfo.eventWebsite!),
+      ],
+    );
+  }
+
+  Widget about(EventDetailsController controller) {
+    final eventInfo = controller.eventDetailsResponseModel?.eventInfo;
+    
+    return AppInfoContainer(
+      title: 'About this event',
+      description: eventInfo?.eventDescription ??
+          'UX India 2023, now in its 19th edition, is the biggest UX design conference in India. Scheduled to be held from September 28th to 30th, the event will take place at The Leela Bhartiya City Bengaluru. With its focus on AI in design, this conference provides an exceptional platform to engage with the top industry professionals and delve into the fascinating world of artificial intelligence. Supported by UMO Design, a not-for-profit organization dedicated to promoting design excellence and innovation, UXI strives to make a meaningful impact in the industry. The UMO Design Foundation, an initiative of UMO Design, has the goal of equipping a million women and girls with design skills necessary to secure employment by 2030.',
+    );
+  }
+
+  Widget venue(EventDetailsController controller) {
+    final eventInfo = controller.eventDetailsResponseModel?.eventInfo;
+    
+    return AppInfoContainer(
+      title: 'Venue',
+      description: eventInfo?.location ?? 'THE LEELA BHARTIYA CITY, BENGALURU\n6/2, Thanisandra Main Road, Tirumanahalli, Bengaluru 560064',
+    );
+  }
+}
